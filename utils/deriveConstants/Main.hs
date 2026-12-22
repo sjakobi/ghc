@@ -52,7 +52,7 @@ main = do opts <- parseArgs
           case mode of
               Gen_Haskell_Type ->
                   writeHaskellType fn
-                      [ what | (wh, what) <- wanteds Nothing -- OS must not matter
+                      [ what | (wh, what) <- wanteds
                              , wh `elem` [Haskell, Both] ]
               Gen_Computed cm ->
                   do os_str  <- getOption "target os"   o_targetOS
@@ -319,8 +319,8 @@ defSize w nameBase cExpr = [(w, GetWord ("SIZEOF_" ++ nameBase) (Fst cExpr))]
 defClosureSize :: Where -> Name -> CExpr -> Wanteds
 defClosureSize w nameBase cExpr = [(w, GetClosureSize ("SIZEOF_" ++ nameBase) (Fst cExpr))]
 
-wanteds :: Maybe OS -> Wanteds
-wanteds os = concat
+wanteds :: Wanteds
+wanteds = concat
           [-- Control group constant for integrity check; this
            -- round-tripped constant is used for testing that
            -- derivedConstant works as expected
@@ -626,11 +626,6 @@ wanteds os = concat
           ,structSize  C "spEntry"
           ,structField C "spEntry" "addr"
 
-           -- Note that this conditional part only affects the C headers.
-           -- That's important, as it means we get the same PlatformConstants
-           -- type on all platforms.
-          ,[]
-
            -- struct HsIface
           ,structField C "HsIface" "Z0T_closure"
           ,structField C "HsIface" "True_closure"
@@ -710,7 +705,7 @@ wanteds os = concat
 getWanted :: Bool -> OS -> FilePath -> FilePath -> [String] -> FilePath -> Maybe FilePath
              -> IO Results
 getWanted verbose os tmpdir gccProgram gccFlags nmProgram mobjdumpProgram
-    = do let cStuff = unlines (headers ++ concatMap (doWanted . snd) (wanteds (Just os)))
+    = do let cStuff = unlines (headers ++ concatMap (doWanted . snd) wanteds)
              cFile = tmpdir </> "tmp.c"
              oFile = tmpdir </> "tmp.o"
          atomicWriteFile cFile cStuff
@@ -746,7 +741,7 @@ getWanted verbose os tmpdir gccProgram gccFlags nmProgram mobjdumpProgram
                               ++ "to 'configure'.\n"
              Just x     -> die ("unexpected value round-tripped for CONTROL_GROUP_CONST_291: " ++ show x ++ "\n" ++ show m ++ "\n" ++ xs)
 
-         mapM (lookupResult m) (wanteds (Just os))
+         mapM (lookupResult m) wanteds
     where headers = ["#define IN_STG_CODE 0",
                      "",
                      "/*",
@@ -820,7 +815,7 @@ getWanted verbose os tmpdir gccProgram gccFlags nmProgram mobjdumpProgram
             ('@' : prefix_sym) : ts -> do
                 sym <- stripPrefix prefix prefix_sym
                 i <- elemIndex "x" ts
-                pure (sym, read (tail (ts !! (i - 1))))
+                pure (sym, read (drop 1 (ts !! (i - 1))))
             _ -> Nothing
 
           -- parseNmLine parses "nm -P" output that looks like
@@ -865,11 +860,10 @@ getWanted verbose os tmpdir gccProgram gccFlags nmProgram mobjdumpProgram
               goAix [] = []
 
               parseObjDumpEntry l1 l2
-                  | ["val",n] <- take 2 (tail $ words l2)
+                  | _ : "val" : n : _ <- words l2
+                  , sym0 : _ <- reverse (words l1)
                   , Just sym <- stripPrefix prefix sym0 = Just (sym, read n)
                   | otherwise = Nothing
-                where
-                  sym0 = head $ reverse $ words l1
 
           -- If an Int value is larger than 2^28 or smaller
           -- than -2^28, then fail.
@@ -933,7 +927,7 @@ getWanted verbose os tmpdir gccProgram gccFlags nmProgram mobjdumpProgram
 -- can still produce a valid constants file (required by GHC), without the side-effect of
 -- producing a c file.
 getWantedJS :: IO Results
-getWantedJS = mapM lookupResult (wanteds (Just JS))
+getWantedJS = mapM lookupResult wanteds
   where
     jsHardCoded :: Map String Integer
     jsHardCoded = Map.fromList [ ("WORD_SIZE", 4)

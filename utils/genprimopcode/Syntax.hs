@@ -1,3 +1,4 @@
+{-# OPTIONS_GHC -Wno-incomplete-record-selectors #-}
 module Syntax where
 
 import Data.List (nub)
@@ -12,6 +13,9 @@ data Info
      deriving Show
 
 -- info for one primop
+--
+-- Most fields are partial: filter the entries (e.g. with 'is_primop') before
+-- using them as selectors.
 data Entry
     = PrimOpSpec { cons  :: String,      -- PrimOp name
                    name  :: String,      -- name in prog text

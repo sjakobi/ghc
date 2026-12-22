@@ -1,4 +1,5 @@
 {-# OPTIONS_GHC -Wno-x-partial #-}
+{-# OPTIONS_GHC -Wno-incomplete-record-selectors #-}
 ------------------------------------------------------------------
 -- A primop-table mangling program                              --
 --

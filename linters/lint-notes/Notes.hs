@@ -12,7 +12,6 @@ import qualified Data.Map.Strict as M
 import qualified Data.Set as S
 import System.Directory (doesFileExist)
 import Data.Array
-import Data.List (sortBy)
 import Data.Ord
 
 data SrcLoc = SrcLoc { fileName :: FilePath
@@ -161,7 +160,7 @@ brokenNoteRefs db =
     ]
 
 bestLev :: String -> [NoteDef] -> NoteDef
-bestLev x ds = head $ sortBy (comparing (\d -> lev x (show (noteDefName d)))) ds
+bestLev x = minimumBy (comparing (\d -> lev x (show (noteDefName d))))
 
 
 lev:: (Eq a) => [a] -> [a] -> Int
