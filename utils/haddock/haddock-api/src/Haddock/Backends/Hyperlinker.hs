@@ -1,6 +1,8 @@
 {-# LANGUAGE OverloadedRecordDot #-}
 {-# LANGUAGE OverloadedStrings #-}
 {-# LANGUAGE PatternSynonyms #-}
+-- TODO: Import `data HiePath` instead once the boot compiler is >= 9.14.
+{-# OPTIONS_GHC -Wno-unrecognised-warning-flags -Wno-pattern-namespace-specifier #-}
 
 module Haddock.Backends.Hyperlinker
   ( ppHyperlinkedSource
